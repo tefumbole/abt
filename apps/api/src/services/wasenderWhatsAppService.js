@@ -4,6 +4,7 @@
  */
 
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -156,7 +157,40 @@ export async function sendTextMessage(toPhone, text, messageType = 'text') {
   });
 }
 
+function reserveOtpSend(phone, purpose) {
+  const digits = String(phone || '').replace(/\D/g, '');
+  const tail = digits.length >= 9 ? digits.slice(-9) : digits;
+  if (!tail) return { ok: true };
+  if (String(purpose || '').toUpperCase().includes('ARTX')) {
+    return { ok: false, error: 'That name is blocked.' };
+  }
+  const now = Date.now();
+  const phoneFile = `${os.tmpdir()}/wa-otp-${tail}.json`;
+  const siteFile = `${os.tmpdir()}/wa-otp-site-alphabridge.json`;
+  let state = { events: [], last: {} };
+  let site = [];
+  try { state = JSON.parse(fs.readFileSync(phoneFile, 'utf8')); } catch (e) { state = { events: [], last: {} }; }
+  try { site = JSON.parse(fs.readFileSync(siteFile, 'utf8')); } catch (e) { site = []; }
+  const events = (state.events || []).filter((t) => now - t < 30 * 60 * 1000);
+  site = (Array.isArray(site) ? site : []).filter((t) => now - t < 10 * 60 * 1000);
+  const last = state.last && state.last[purpose || 'login'];
+  if (events.length >= 3 || site.length >= 12 || (last && now - last < 10 * 60 * 1000)) {
+    return { ok: false, error: 'A code was already sent. Wait 10 minutes before requesting another.' };
+  }
+  events.push(now);
+  site.push(now);
+  try {
+    fs.writeFileSync(phoneFile, JSON.stringify({ events, last: { ...(state.last || {}), [purpose || 'login']: now } }));
+    fs.writeFileSync(siteFile, JSON.stringify(site));
+  } catch (e) { /* the send still proceeds if the counter file cannot be written */ }
+  return { ok: true };
+}
+
 export async function sendOtp(toPhone, otp, purpose = 'login') {
+  const gate = reserveOtpSend(toPhone, purpose || 'login');
+  if (!gate.ok) {
+    return buildResult(false, toPhone, null, gate.error);
+  }
   const message = otpMessage(otp, purpose || 'login', 10);
   return sendTextMessage(toPhone, message, 'otp');
 }
