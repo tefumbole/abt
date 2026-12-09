@@ -105,6 +105,7 @@ const AdminLayout = () => {
   const location = useLocation();
   const tl = useSiteLabel();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [menuQuery, setMenuQuery] = useState('');
   const [sideOrder, setSideOrder] = useState(null);
   const [settingsOrder, setSettingsOrder] = useState(null);
   const { hasPermission, hasStaffAccess, loading: permLoading } = usePermission();
@@ -459,6 +460,33 @@ const AdminLayout = () => {
     }];
   }, [sideOrder, settingsOrder]);
 
+  const menuMatches = useMemo(() => {
+    const query = menuQuery.trim().toLowerCase();
+    if (!query) return [];
+    const stem = query.endsWith('s') ? query.slice(0, -1) : query;
+    const hit = (text) => {
+      const value = String(text || '').toLowerCase();
+      return value.includes(query) || (stem && value.includes(stem));
+    };
+    const rows = [];
+    menuGroupsOrdered.forEach((group) => {
+      (group.items || []).forEach((item) => {
+        if (!itemVisible(hasPermission, item.permission)) return;
+        const subs = (item.submenu || []).filter((sub) => itemVisible(hasPermission, sub.permission));
+        if (subs.length) {
+          subs.forEach((sub) => {
+            if (hit(item.label) || hit(sub.label)) {
+              rows.push({ label: sub.label, parent: item.label, path: sub.path });
+            }
+          });
+        } else if (item.path && hit(item.label)) {
+          rows.push({ label: item.label, parent: group.label, path: item.path });
+        }
+      });
+    });
+    return rows.slice(0, 12);
+  }, [menuQuery, menuGroupsOrdered, hasPermission]);
+
   /** Match for top tabs (including ?tab=). */
   const tabMatches = (path) => {
     const [base, query = ''] = path.split('?');
@@ -601,8 +629,39 @@ const AdminLayout = () => {
           <p className="text-xs text-gray-300 mt-1 uppercase tracking-widest">Technologies Ltd</p>
         </div>
 
+        <div className="px-4 pt-4 shrink-0">
+          <input
+            type="search"
+            value={menuQuery}
+            onChange={(event) => setMenuQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter' && menuMatches[0]) {
+                event.preventDefault();
+                setSidebarOpen(false);
+                navigate(menuMatches[0].path);
+                setMenuQuery('');
+              }
+            }}
+            placeholder="Search the menu"
+            aria-label="Search the menu"
+            className="w-full h-9 rounded-full border border-[#D4AF37]/70 bg-white px-3 text-sm font-semibold text-[#0A2540] placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#D4AF37]"
+          />
+        </div>
+
         <nav className="flex-1 p-4 space-y-1 overflow-y-auto scrollbar-thin scrollbar-thumb-blue-800">
-          {menuGroupsOrdered.map((group, idx) => (
+          {menuQuery.trim() ? (
+            menuMatches.length ? menuMatches.map((row) => (
+              <Link
+                key={`${row.parent}-${row.path}-${row.label}`}
+                to={row.path}
+                onClick={() => { setSidebarOpen(false); setMenuQuery(''); }}
+                className="block rounded-xl px-3 py-2 text-sm font-semibold text-white hover:bg-white/10"
+              >
+                {row.label}
+                {row.parent ? <span className="block text-[11px] font-medium text-[#D4AF37]">{row.parent}</span> : null}
+              </Link>
+            )) : <p className="px-3 py-2 text-sm text-gray-300">No menu matches.</p>
+          ) : menuGroupsOrdered.map((group, idx) => (
             <MenuGroup key={idx} group={group} />
           ))}
         </nav>
