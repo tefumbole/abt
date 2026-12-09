@@ -32,5 +32,102 @@
   <body>
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
-  </body>
+  <div id="xmas-santa" role="complementary" aria-label="Christmas countdown">
+    <div class="xmas-walk">
+        <button type="button" class="xmas-x" aria-label="Close">&times;</button>
+        <div class="xmas-fig" aria-hidden="true">
+            <svg viewBox="0 0 86 108" width="64" height="80">
+                <ellipse cx="40" cy="102" rx="22" ry="3.2" fill="rgba(40,20,10,.18)"/>
+                <g class="xmas-leg xmas-leg-back">
+                    <path d="M46 72c2 8 1 16-2 22" stroke="#c8102e" stroke-width="8" stroke-linecap="round" fill="none"/>
+                    <path d="M40 94h16c1.4 0 2.4 1.6 1.8 2.9l-2.2 4.6c-.5 1-1.5 1.6-2.6 1.6H38c-1.6 0-2.6-1.7-1.8-3.1z" fill="#141414"/>
+                </g>
+                <g class="xmas-leg xmas-leg-front">
+                    <path d="M34 72c-4 7-8 14-6 22" stroke="#c8102e" stroke-width="8" stroke-linecap="round" fill="none"/>
+                    <path d="M18 94h16c1.4 0 2.4 1.6 1.8 2.9l-2.2 4.6c-.5 1-1.5 1.6-2.6 1.6H16c-1.6 0-2.6-1.7-1.8-3.1z" fill="#111"/>
+                </g>
+                <path d="M22 48c-2 10-1 22 8 28 8 5 22 4 28-4 4-6 6-16 4-26-8 6-28 6-40 2z" fill="#c8102e"/>
+                <path d="M24 70c6 6 22 7 32 1 1 4-1 8-8 10-8 2-20 0-26-6 0-2 1-4 2-5z" fill="#fff"/>
+                <path d="M30 56h22c1 0 2 1.2 1.6 2.2l-1.2 2.6H31l-1.4-2.6c-.4-1 .4-2.2 1.4-2.2z" fill="#141414"/>
+                <rect x="38" y="55.2" width="6.5" height="6.2" rx="1" fill="#f0c14d"/>
+                <path d="M18 50c2 8 8 12 16 12" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/>
+                <circle cx="34" cy="40" r="13" fill="#f6c7a4"/>
+                <path d="M24 44c2 12 18 14 26 4-2 8-12 12-22 8-4-2-6-7-4-12z" fill="#fff"/>
+                <path d="M30 42c4 3 10 3 14 0-2 2-5 3-7 3s-5-1-7-3z" fill="#fff"/>
+                <circle cx="30" cy="38" r="1.5" fill="#1a1a1a"/>
+                <circle cx="37.5" cy="37.2" r="1.5" fill="#1a1a1a"/>
+                <path d="M31 43.5c1.4 1.5 4.2 1.5 5.6 0" stroke="#c47a6a" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+                <circle cx="26.5" cy="42" r="1.8" fill="#e8a090" opacity=".8"/>
+                <path d="M20 30c6-20 28-18 34-2-8-8-26-8-34 2z" fill="#c8102e"/>
+                <path d="M18 28c8 3 22 3 32-1 1 2.4.2 4.2-2 4.6-10 1.6-22 1-30-.6-1.2-1.2-1.4-2.4 0-3z" fill="#fff"/>
+                <circle cx="52" cy="16" r="5.2" fill="#fff"/>
+                <circle cx="52" cy="16" r="5.2" fill="none" stroke="#f4f4f4" stroke-width=".4"/>
+            </svg>
+        </div>
+        <p class="xmas-num" id="xmas-num">—</p>
+    </div>
+</div>
+<style>
+#xmas-santa{position:fixed;top:8px;left:0;z-index:2147483647;background:transparent;border:0;box-shadow:none;pointer-events:none;animation:xmas-walk 8.5s cubic-bezier(.42,0,.2,1) forwards}
+.xmas-walk{position:relative;display:flex;align-items:center;gap:8px;pointer-events:auto;background:transparent}
+.xmas-x{position:absolute;top:-2px;right:-14px;border:0;background:transparent;color:#a33b32;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;text-shadow:0 1px 2px rgba(255,255,255,.9)}
+.xmas-fig{width:64px;height:80px;background:transparent}
+.xmas-fig svg{display:block;background:transparent;overflow:visible}
+.xmas-leg{transform-box:fill-box;transform-origin:50% 0}
+.xmas-leg-front{animation:xmas-step .42s ease-in-out infinite}
+.xmas-leg-back{animation:xmas-step .42s ease-in-out infinite reverse}
+.xmas-num{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:#3b2416;text-shadow:0 1px 0 rgba(255,255,255,.95),0 0 8px rgba(255,255,255,.9);white-space:nowrap}
+@keyframes xmas-walk{from{transform:translateX(100vw)}to{transform:translateX(16px)}}
+@keyframes xmas-step{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-18deg)}}
+@media (max-width:640px){
+#xmas-santa{top:6px}
+.xmas-fig,.xmas-fig svg{width:52px;height:66px}
+.xmas-num{font-size:14px}
+}
+</style>
+<script>
+(function () {
+    var el = document.getElementById('xmas-santa');
+    if (!el) return;
+    if (document.body) document.body.appendChild(el);
+    var now = new Date();
+    var month = now.getMonth();
+    var christmas, end;
+    if (month === 11) {
+        christmas = new Date(now.getFullYear(), 11, 25);
+        end = new Date(now.getFullYear() + 1, 0, 6);
+    } else if (month === 0 && now.getDate() <= 5) {
+        christmas = new Date(now.getFullYear() - 1, 11, 25);
+        end = new Date(now.getFullYear(), 0, 6);
+    } else {
+        el.remove();
+        return;
+    }
+    if (now >= end) { el.remove(); return; }
+    var num = document.getElementById('xmas-num');
+    function words(n, one, many) {
+        return n + ' ' + (n === 1 ? one : many);
+    }
+    function paint() {
+        var n = new Date();
+        if (n >= end) { el.remove(); return; }
+        if (n >= christmas) { num.textContent = 'Merry Christmas'; return; }
+        var ms = christmas - n;
+        var days = Math.floor(ms / 86400000);
+        var hours = Math.floor((ms % 86400000) / 3600000);
+        var minutes = Math.floor((ms % 3600000) / 60000);
+        num.textContent = days > 0
+            ? (words(days, 'day', 'days') + ' ' + words(hours, 'hour', 'hours'))
+            : (words(hours, 'hour', 'hours') + ' ' + words(minutes, 'minute', 'minutes'));
+    }
+    paint();
+    setInterval(paint, 30000);
+    el.querySelector('.xmas-x').addEventListener('click', function (event) {
+        event.stopPropagation();
+        el.remove();
+    });
+})();
+</script>
+
+</body>
 </html>
