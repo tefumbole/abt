@@ -35,7 +35,7 @@
   <div id="xmas-santa" role="complementary" aria-label="Christmas countdown">
     <div class="xmas-walk">
         <button type="button" class="xmas-x" aria-label="Close">&times;</button>
-        <div class="xmas-fig" aria-hidden="true">
+        <button type="button" class="xmas-fig" aria-label="Play Christmas music">
             <svg viewBox="0 0 86 108" width="64" height="80">
                 <ellipse cx="40" cy="102" rx="22" ry="3.2" fill="rgba(40,20,10,.18)"/>
                 <g class="xmas-leg xmas-leg-back">
@@ -63,26 +63,23 @@
                 <circle cx="52" cy="16" r="5.2" fill="#fff"/>
                 <circle cx="52" cy="16" r="5.2" fill="none" stroke="#f4f4f4" stroke-width=".4"/>
             </svg>
-        </div>
-        <p class="xmas-num" id="xmas-num">—</p>
+        </button>
     </div>
 </div>
 <style>
 #xmas-santa{position:fixed;top:8px;left:0;z-index:2147483647;background:transparent;border:0;box-shadow:none;pointer-events:none;animation:xmas-walk 8.5s cubic-bezier(.42,0,.2,1) forwards}
 .xmas-walk{position:relative;display:flex;align-items:center;gap:8px;pointer-events:auto;background:transparent}
 .xmas-x{position:absolute;top:-2px;right:-14px;border:0;background:transparent;color:#a33b32;font-size:16px;line-height:1;cursor:pointer;padding:0 2px;text-shadow:0 1px 2px rgba(255,255,255,.9)}
-.xmas-fig{width:64px;height:80px;background:transparent}
+.xmas-fig{width:64px;height:80px;background:transparent;border:0;padding:0;cursor:pointer}
 .xmas-fig svg{display:block;background:transparent;overflow:visible}
 .xmas-leg{transform-box:fill-box;transform-origin:50% 0}
 .xmas-leg-front{animation:xmas-step .42s ease-in-out infinite}
 .xmas-leg-back{animation:xmas-step .42s ease-in-out infinite reverse}
-.xmas-num{margin:0;font-family:Georgia,"Times New Roman",serif;font-size:16px;font-weight:800;letter-spacing:-.02em;line-height:1.15;color:#3b2416;text-shadow:0 1px 0 rgba(255,255,255,.95),0 0 8px rgba(255,255,255,.9);white-space:nowrap}
 @keyframes xmas-walk{from{transform:translateX(100vw)}to{transform:translateX(16px)}}
 @keyframes xmas-step{0%,100%{transform:rotate(16deg)}50%{transform:rotate(-18deg)}}
 @media (max-width:640px){
 #xmas-santa{top:6px}
 .xmas-fig,.xmas-fig svg{width:52px;height:66px}
-.xmas-num{font-size:14px}
 }
 </style>
 <script>
@@ -92,38 +89,76 @@
     if (document.body) document.body.appendChild(el);
     var now = new Date();
     var month = now.getMonth();
-    var christmas, end;
+    var end;
     if (month === 11) {
-        christmas = new Date(now.getFullYear(), 11, 25);
         end = new Date(now.getFullYear() + 1, 0, 6);
     } else if (month === 0 && now.getDate() <= 5) {
-        christmas = new Date(now.getFullYear() - 1, 11, 25);
         end = new Date(now.getFullYear(), 0, 6);
     } else {
         el.remove();
         return;
     }
     if (now >= end) { el.remove(); return; }
-    var num = document.getElementById('xmas-num');
-    function words(n, one, many) {
-        return n + ' ' + (n === 1 ? one : many);
+    setInterval(function () {
+        if (new Date() >= end) el.remove();
+    }, 60000);
+    var audio = null;
+    var timers = [];
+    function stopCarol() {
+        timers.forEach(function (id) { clearTimeout(id); });
+        timers = [];
+        if (audio) {
+            try { audio.close(); } catch (e) {}
+            audio = null;
+        }
     }
-    function paint() {
-        var n = new Date();
-        if (n >= end) { el.remove(); return; }
-        if (n >= christmas) { num.textContent = 'Merry Christmas'; return; }
-        var ms = christmas - n;
-        var days = Math.floor(ms / 86400000);
-        var hours = Math.floor((ms % 86400000) / 3600000);
-        var minutes = Math.floor((ms % 3600000) / 60000);
-        num.textContent = days > 0
-            ? (words(days, 'day', 'days') + ' ' + words(hours, 'hour', 'hours'))
-            : (words(hours, 'hour', 'hours') + ' ' + words(minutes, 'minute', 'minutes'));
+    function bell(ctx, master, freq, t, dur) {
+        [1, 2.76].forEach(function (partial, idx) {
+            var osc = ctx.createOscillator();
+            var gain = ctx.createGain();
+            osc.type = idx ? 'sine' : 'triangle';
+            osc.frequency.value = freq * partial;
+            gain.gain.setValueAtTime(0.0001, t);
+            gain.gain.exponentialRampToValueAtTime(idx ? 0.12 : 0.5, t + 0.012);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(dur * 1.4, 0.18));
+            osc.connect(gain);
+            gain.connect(master);
+            osc.start(t);
+            osc.stop(t + dur + 0.08);
+        });
     }
-    paint();
-    setInterval(paint, 30000);
+    function playCarol() {
+        stopCarol();
+        var Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        var ctx = new Ctx();
+        audio = ctx;
+        var master = ctx.createGain();
+        master.gain.value = 0.22;
+        master.connect(ctx.destination);
+        var song = [
+            659, .17, 659, .17, 659, .34,
+            659, .17, 659, .17, 659, .34,
+            659, .17, 784, .17, 523, .17, 587, .17, 659, .52,
+            698, .17, 698, .17, 698, .17, 698, .17,
+            698, .17, 659, .17, 659, .17, 659, .12, 659, .12,
+            784, .17, 784, .17, 698, .17, 587, .17, 523, .56
+        ];
+        var t = ctx.currentTime + 0.04;
+        var i;
+        for (i = 0; i < song.length; i += 2) {
+            bell(ctx, master, song[i], t, song[i + 1]);
+            t += song[i + 1];
+        }
+        timers.push(setTimeout(stopCarol, (t - ctx.currentTime) * 1000 + 180));
+    }
+    el.querySelector('.xmas-fig').addEventListener('click', function (event) {
+        event.stopPropagation();
+        playCarol();
+    });
     el.querySelector('.xmas-x').addEventListener('click', function (event) {
         event.stopPropagation();
+        stopCarol();
         el.remove();
     });
 })();
